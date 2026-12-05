@@ -60,6 +60,8 @@ jobs:
         run: |
           for /f "usebackq tokens=*" %%i in (`"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS_PATH=%%i"
           call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat"
+          rem CUDA 13 keeps the CCCL headers in include\cccl. nvcc finds them, but MSVC needs the path for .cpp files.
+          set "INCLUDE=%CUDA_PATH%\include\cccl;%INCLUDE%"
           python -m pip wheel . --no-build-isolation --no-deps -w ..\dist || exit /b 1
 
       - name: Check wheel
