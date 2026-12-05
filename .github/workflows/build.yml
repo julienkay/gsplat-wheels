@@ -15,9 +15,9 @@ env:
   GSPLAT_VERSION: 1.6.0
   PYTHON_VERSION: "3.14"
   TORCH_VERSION: 2.13.0
-  CUDA_VERSION: 12.9.1
-  CUDA_TAG: cu129
-  # 8.6 = RTX 30 series.
+  CUDA_VERSION: 13.0.2
+  CUDA_TAG: cu130
+  # 8.6 = RTX 30 series. PyTorch has Windows wheels for cu126, cu130 and cu132, not cu129.
   TORCH_CUDA_ARCH_LIST: "8.6"
 
 jobs:
@@ -31,11 +31,12 @@ jobs:
       - uses: Jimver/cuda-toolkit@v0.2.30
         with:
           cuda: ${{ env.CUDA_VERSION }}
-          method: network
-          sub-packages: '["nvcc", "cudart", "visual_studio_integration", "cublas_dev", "curand_dev", "cusparse_dev", "cusolver_dev", "nvrtc_dev", "thrust"]'
+          method: local
 
       - name: Install torch and build tools
+        shell: bash
         run: |
+          set -e
           python -m pip install --upgrade pip
           python -m pip install torch==${{ env.TORCH_VERSION }} --index-url https://download.pytorch.org/whl/${{ env.CUDA_TAG }}
           python -m pip install ninja setuptools wheel jaxtyping "rich>=12"
@@ -58,9 +59,8 @@ jobs:
           MAX_JOBS: 4
         run: |
           for /f "usebackq tokens=*" %%i in (`"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS_PATH=%%i"
-          rem vcvars puts the Python of Visual Studio first on PATH, so use the full path of the setup-python interpreter.
           call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat"
-          "%pythonLocation%\python.exe" -m pip wheel . --no-build-isolation --no-deps -w ..\dist || exit /b 1
+          python -m pip wheel . --no-build-isolation --no-deps -w ..\dist || exit /b 1
 
       - name: Check wheel
         shell: bash
