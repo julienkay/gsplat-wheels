@@ -71,6 +71,15 @@ jobs:
           set "INCLUDE=%CUDA_PATH%\include\cccl;%INCLUDE%"
           python -m pip wheel . --no-build-isolation --no-deps -w ..\dist || exit /b 1
 
+      - name: Show symbols of the launch functions
+        if: failure()
+        shell: cmd
+        working-directory: gsplat_src
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS_PATH=%%i"
+          call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat"
+          for /r build %%f in (RasterizeToPixelsFromWorld3DGSParallelBatchFwd.obj Rasterization.obj) do if exist "%%f" (echo %%f & dumpbin /symbols "%%f" | findstr /c:"launch_rasterize_to_pixels_from_world_3dgs_parallel_batch_fwd_kernel")
+
       - name: Check wheel
         shell: bash
         run: |
