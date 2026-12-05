@@ -37,20 +37,20 @@ __host__ __device__ constexpr int gsplat_clzll(uint64_t x)
 
 
 def patch(path: pathlib.Path, old: str, new: str, count: int = 0) -> None:
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     if old not in text:
         sys.exit(f"Patch failed: {old!r} is not in {path}.")
-    path.write_text(text.replace(old, new) if count == 0 else text.replace(old, new, count))
+    path.write_text(text.replace(old, new) if count == 0 else text.replace(old, new, count), encoding="utf-8")
 
 
-(CUDA / "include" / "GsplatBits.cuh").write_text(BITS)
+(CUDA / "include" / "GsplatBits.cuh").write_text(BITS, encoding="utf-8")
 builtin = re.compile(r"__builtin_(ctz|clzll)\(")
-files = [p for p in CUDA.rglob("*") if p.suffix in {".cu", ".cuh", ".h", ".cpp"} and builtin.search(p.read_text())]
+files = [p for p in CUDA.rglob("*") if p.suffix in {".cu", ".cuh", ".h", ".cpp"} and builtin.search(p.read_text(encoding="utf-8"))]
 if not files:
     sys.exit("Patch failed: no file uses __builtin_ctz or __builtin_clzll.")
 for path in files:
-    text = builtin.sub(r"gsplat_\1(", path.read_text())
-    path.write_text('#include "GsplatBits.cuh"\n' + text)
+    text = builtin.sub(r"gsplat_\1(", path.read_text(encoding="utf-8"))
+    path.write_text('#include "GsplatBits.cuh"\n' + text, encoding="utf-8")
     print(f"Patched bit functions in {path}")
 
 cameras = CUDA / "include" / "Cameras.cuh"
@@ -61,6 +61,6 @@ sh = CUDA / "csrc" / "SphericalHarmonicsL1PlusCUDA.cu"
 patch(sh, "#include <array>", "#include <array>\n#include <cuda/std/array>", 1)
 patch(sh, "std::array<opmath_t, MAX_K> acc{};", "cuda::std::array<opmath_t, MAX_K> acc{};")
 
-left = [str(p) for p in CUDA.rglob("*") if p.suffix in {".cu", ".cuh"} and re.search(r"(?<!cuda::)std::isfinite\(", p.read_text())]
+left = [str(p) for p in CUDA.rglob("*") if p.suffix in {".cu", ".cuh"} and re.search(r"(?<!cuda::)std::isfinite\(", p.read_text(encoding="utf-8"))]
 if left:
     sys.exit(f"Patch failed: these files still use std::isfinite: {left}")
