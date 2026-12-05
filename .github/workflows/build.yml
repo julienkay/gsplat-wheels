@@ -58,8 +58,9 @@ jobs:
           MAX_JOBS: 4
         run: |
           for /f "usebackq tokens=*" %%i in (`"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS_PATH=%%i"
+          rem vcvars puts the Python of Visual Studio first on PATH, so use the full path of the setup-python interpreter.
           call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat"
-          python -m pip wheel . --no-build-isolation --no-deps -w ..\dist || exit /b 1
+          "%pythonLocation%\python.exe" -m pip wheel . --no-build-isolation --no-deps -w ..\dist || exit /b 1
 
       - name: Check wheel
         shell: bash
