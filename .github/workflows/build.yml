@@ -51,6 +51,15 @@ jobs:
           git checkout FETCH_HEAD
           git submodule update --init --recursive --depth 1
 
+      # With MSVC, std::isfinite is a host-only template, so device code cannot call it. Use the CCCL version.
+      - name: Patch gsplat for MSVC
+        shell: bash
+        working-directory: gsplat_src/gsplat/cuda/include
+        run: |
+          sed -i 's|#include <cuda_runtime.h>|#include <cuda_runtime.h>\n#include <cuda/std/cmath>|' Cameras.cuh
+          sed -i 's|std::isfinite(|cuda::std::isfinite(|g' Cameras.cuh
+          grep -rn "std::isfinite" . | grep -v "cuda::std::isfinite" && { echo "Other files use std::isfinite."; exit 1; } || true
+
       - name: Build wheel
         shell: cmd
         working-directory: gsplat_src
