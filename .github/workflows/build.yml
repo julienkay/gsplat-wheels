@@ -63,6 +63,8 @@ jobs:
         working-directory: gsplat_src
         env:
           DISTUTILS_USE_SDK: 1
+          # Build only the main extension. The experimental inference renderer does not compile with MSVC.
+          BUILD_EXPERIMENTAL: 0
           MAX_JOBS: 4
         run: |
           for /f "usebackq tokens=*" %%i in (`"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS_PATH=%%i"
