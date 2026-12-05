@@ -6,7 +6,10 @@ so a new gsplat commit cannot pass with a patch that does nothing.
 1. MSVC has no __builtin_ctz and __builtin_clzll. Use constexpr functions that work on host and device.
 2. With MSVC, std::isfinite is a host-only template. Device code uses cuda::std::isfinite.
 3. With MSVC, std::array<T, 0>::operator[] is not usable in device code. Use cuda::std::array.
-4. The Windows build of torch does not export at::cuda::cub::radix_sort_pairs<int64_t, int32_t>. Call CUB directly.
+4. nvcc keeps top-level const in the MSVC name of a host function. The declaration of
+   launch_rasterize_to_pixels_from_world_3dgs_parallel_batch_fwd_kernel has "bool fwd_only" and the
+   definition has "const bool fwd_only", so the link fails. Make the declaration the same as the definition.
+5. The Windows build of torch does not export at::cuda::cub::radix_sort_pairs<int64_t, int32_t>. Call CUB directly.
 """
 
 import pathlib
@@ -92,3 +95,6 @@ patch(
         stream
     );""",
 )
+
+header = CUDA / "csrc" / "RasterizeToPixelsFromWorld3DGS.h"
+patch(header, "    bool fwd_only,", "    const bool fwd_only,", 1)
